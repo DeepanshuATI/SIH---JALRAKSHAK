@@ -5,12 +5,12 @@ const connectDB = async () => {
     const uri = process.env.MONGODB_URI;
     
     if (uri) {
-      // Try to connect to real MongoDB
+      
       console.log("🔌 Connecting to MongoDB...");
       await mongoose.connect(uri);
       console.log("✅ MongoDB connected successfully");
     } else {
-      // Use in-memory MongoDB for development
+      
       console.log("ℹ️ MONGODB_URI not set, using in-memory database");
       
       try {
@@ -23,13 +23,13 @@ const connectDB = async () => {
         console.log("✅ In-memory MongoDB ready for development");
         console.log("⚠️ Note: Data will be lost when server restarts");
         
-        // Store for cleanup
+        
         global.mongoMemoryServer = mem;
       } catch (memErr) {
         console.error("❌ Failed to setup in-memory MongoDB:", memErr.message);
         console.error("💡 Trying to continue without database...");
         
-        // Try to connect to a dummy URI (this will fail but won't crash)
+        
         try {
           await mongoose.connect("mongodb://localhost:27017/dummy");
         } catch {
@@ -43,7 +43,7 @@ const connectDB = async () => {
   }
 };
 
-// Graceful shutdown
+
 process.on('SIGINT', async () => {
   try {
     if (mongoose.connection.readyState === 1) {
