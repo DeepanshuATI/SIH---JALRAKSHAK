@@ -1,0 +1,11 @@
+{
+  "port": 5000,
+  "host": "localhost",
+  "watch": true,
+  "routes": {
+    "/api/*": "/$1"
+  },
+  "middlewares": [
+    "./middleware/auth.js"
+  ]
+}
