@@ -55,6 +55,8 @@ export const authAPI = {
   
   update2fa: (data: { enabled: boolean; method?: string }) =>
     api.post('/auth/2fa', data),
+  
+  getUser: () => api.get('http://localhost:5000/api/auth/me'),
 };
 
 // Water usage API calls

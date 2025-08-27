@@ -11,12 +11,13 @@ export default function SignupPage() {
     name: '',
     email: '',
     phone: '',
-    password: ''
+    password: '',
+    region: 'Nainital'
   });
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState('');
 
-  const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
     setFormData({
       ...formData,
       [e.target.name]: e.target.value
@@ -40,8 +41,8 @@ export default function SignupPage() {
       const data = await response.json();
 
       if (response.ok) {
-        // Registration successful, redirect to login
-        router.push('/login?message=Registration successful! Please login with your credentials.');
+        // Registration successful, redirect to OTP verification
+        router.push(`/verify-otp?email=${encodeURIComponent(formData.email)}&from=signup`);
       } else {
         setError(data.msg || 'Registration failed');
       }
@@ -118,6 +119,22 @@ export default function SignupPage() {
               className="w-full px-3 py-2 rounded-lg border border-cyan-200 focus:outline-none focus:ring-2 focus:ring-cyan-500 bg-white/80 text-gray-800 placeholder-gray-500"
               required
             />
+          </div>
+          <div>
+            <label className="block text-sm font-medium text-gray-700 mb-1">Region</label>
+            <select
+              name="region"
+              value={formData.region}
+              onChange={handleChange}
+              className="w-full px-3 py-2 rounded-lg border border-cyan-200 focus:outline-none focus:ring-2 focus:ring-cyan-500 bg-white/80 text-gray-800"
+              required
+            >
+              <option value="Nainital">Nainital</option>
+              <option value="Bareilly">Bareilly</option>
+              <option value="Khatima">Khatima</option>
+              <option value="Rudrapur">Rudrapur</option>
+              <option value="Almora">Almora</option>
+            </select>
           </div>
           <div>
             <label className="block text-sm font-medium text-gray-700 mb-1">Password</label>

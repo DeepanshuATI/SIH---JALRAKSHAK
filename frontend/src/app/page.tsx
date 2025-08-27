@@ -132,9 +132,25 @@ export default function LandingPage() {
               <div className="text-cyan-300 text-2xl font-bold">⚡ 30%</div>
               <div className="text-cyan-100 text-sm">Can Be Saved Daily</div>
             </div>
+                    </motion.div>
+          
+          {/* Admin Portal Link */}
+          <motion.div
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.8, delay: 1.0 }}
+            className="mt-8 text-center"
+          >
+            <Link
+              href="/admin/login"
+              className="inline-flex items-center space-x-2 text-cyan-200 hover:text-cyan-300 transition-colors duration-200 text-sm border border-cyan-300/30 rounded-full px-4 py-2 hover:bg-cyan-300/10"
+            >
+              <span>🔐</span>
+              <span>Simple Admin Portal</span>
+            </Link>
           </motion.div>
         </motion.div>
-      </div>
-    </div>
-  );
+      </div>
+    </div>
+  );
 }

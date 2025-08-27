@@ -40,12 +40,8 @@ export default function LoginPage() {
       const data = await response.json();
 
       if (response.ok) {
-        // Store temp token for OTP verification
-        if (data.tempToken) {
-          localStorage.setItem('tempToken', data.tempToken);
-        }
         // Redirect to OTP verification page
-        router.push(`/verify-otp?type=login&email=${encodeURIComponent(formData.email)}`);
+        router.push(`/verify-otp?email=${encodeURIComponent(formData.email)}&from=login`);
       } else {
         setError(data.msg || 'Login failed');
       }

@@ -4,6 +4,7 @@ import { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useRouter } from 'next/navigation';
 import { FaUser, FaSignOutAlt, FaCog, FaUserCog } from 'react-icons/fa';
+import { authAPI } from '@/services/api';
 
 interface User {
   name: string;
@@ -15,28 +16,68 @@ export default function ProfileIcon() {
   const [isAuthenticated, setIsAuthenticated] = useState(false);
   const [user, setUser] = useState<User | null>(null);
   const [showDropdown, setShowDropdown] = useState(false);
+  const [isLoading, setIsLoading] = useState(true);
+
+  const fetchUserData = async () => {
+    try {
+      const response = await authAPI.getUser();
+      const userData = response.data.user;
+      setUser({
+        name: userData.name,
+        email: userData.email
+      });
+      // Store user data in localStorage
+      localStorage.setItem('userData', JSON.stringify({
+        name: userData.name,
+        email: userData.email
+      }));
+    } catch (error) {
+      console.error('Failed to fetch user data:', error);
+      // If API call fails, try to get from localStorage
+      const storedUser = localStorage.getItem('userData');
+      if (storedUser) {
+        setUser(JSON.parse(storedUser));
+      }
+    } finally {
+      setIsLoading(false);
+    }
+  };
 
   useEffect(() => {
     const token = localStorage.getItem('token');
     if (token) {
-      // In a real app, you'd decode the JWT or fetch user data
       setIsAuthenticated(true);
-      setUser({
-        name: 'John Doe', // This would come from the actual user data
-        email: 'john@example.com'
-      });
+      // Check if we have stored user data first
+      const storedUser = localStorage.getItem('userData');
+      if (storedUser) {
+        setUser(JSON.parse(storedUser));
+        setIsLoading(false);
+        // Still fetch fresh data in background
+        fetchUserData();
+      } else {
+        // Fetch user data from API
+        fetchUserData();
+      }
     } else {
       setIsAuthenticated(false);
       setUser(null);
+      setIsLoading(false);
     }
   }, []);
 
   const handleLogout = () => {
     localStorage.removeItem('token');
+    localStorage.removeItem('userData');
     setIsAuthenticated(false);
     setUser(null);
     setShowDropdown(false);
     router.push('/login');
+  };
+
+  const refreshUserData = () => {
+    if (isAuthenticated) {
+      fetchUserData();
+    }
   };
 
   const toggleDropdown = () => {
@@ -81,7 +122,7 @@ export default function ProfileIcon() {
                 </div>
                 <div>
                   <h3 className="font-semibold text-lg">
-                    {isAuthenticated ? 'User Profile' : 'Welcome Guest'}
+                    {isAuthenticated ? (user ? `${user.name}'s Profile` : 'User Profile') : 'Welcome Guest'}
                   </h3>
                   <p className="text-cyan-100 text-sm">
                     {isAuthenticated ? 'Manage your account' : 'Sign in to continue'}
@@ -99,12 +140,16 @@ export default function ProfileIcon() {
                     <div className="flex items-center gap-3 mb-3">
                       <div className="w-10 h-10 bg-gradient-to-r from-cyan-400 to-blue-500 rounded-full flex items-center justify-center text-white">
                         <span className="font-semibold text-lg">
-                          {user.name.charAt(0).toUpperCase()}
+                          {isLoading ? '...' : user.name.charAt(0).toUpperCase()}
                         </span>
                       </div>
                       <div>
-                        <h4 className="font-semibold text-slate-800">{user.name}</h4>
-                        <p className="text-slate-600 text-sm">{user.email}</p>
+                        <h4 className="font-semibold text-slate-800">
+                          {isLoading ? 'Loading...' : user.name}
+                        </h4>
+                        <p className="text-slate-600 text-sm">
+                          {isLoading ? 'Loading...' : user.email}
+                        </p>
                       </div>
                     </div>
                   </div>
@@ -119,6 +164,17 @@ export default function ProfileIcon() {
                     >
                       <FaCog className="text-cyan-500" />
                       <span>Settings</span>
+                    </button>
+                    
+                    <button
+                      onClick={() => {
+                        refreshUserData();
+                        setShowDropdown(false);
+                      }}
+                      className="w-full flex items-center gap-3 p-3 text-left text-slate-700 hover:bg-cyan-50 rounded-xl transition-colors duration-200"
+                    >
+                      <FaUser className="text-cyan-500" />
+                      <span>Refresh Profile</span>
                     </button>
                     
                     <button

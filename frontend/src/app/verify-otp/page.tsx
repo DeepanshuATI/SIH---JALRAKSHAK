@@ -8,6 +8,7 @@ interface VerifyOTPProps {
   searchParams: {
     email?: string;
     phone?: string;
+    from?: string;
   };
 }
 
@@ -18,9 +19,11 @@ export default function VerifyOTP({ searchParams }: VerifyOTPProps) {
   const [error, setError] = useState('');
   const [timeLeft, setTimeLeft] = useState(300); // 5 minutes
   const [canResend, setCanResend] = useState(false);
+  const [demoOtp, setDemoOtp] = useState('');
 
   const email = searchParams.email;
   const phone = searchParams.phone;
+  const from = searchParams.from;
 
   useEffect(() => {
     if (timeLeft > 0) {
@@ -67,8 +70,8 @@ export default function VerifyOTP({ searchParams }: VerifyOTPProps) {
     try {
       const endpoint = '/api/auth/login-verify';
       const requestBody = {
-        otp: otpString,
-        tempToken: localStorage.getItem('tempToken')
+        email: email,
+        otp: otpString
       };
       
       const response = await fetch(endpoint, {
@@ -82,9 +85,16 @@ export default function VerifyOTP({ searchParams }: VerifyOTPProps) {
       const data = await response.json();
 
       if (response.ok) {
+        // Store user data and token
         localStorage.setItem('token', data.token);
-        localStorage.removeItem('tempToken'); // Clean up temp token
-        router.push('/dashboard');
+        localStorage.setItem('userData', JSON.stringify(data.user));
+        
+        // Redirect based on where user came from
+        if (from === 'signup') {
+          router.push('/dashboard?message=Account created successfully! Welcome to JalRakshak.');
+        } else {
+          router.push('/dashboard?message=Login successful! Welcome back.');
+        }
       } else {
         setError(data.msg || 'OTP verification failed');
       }
@@ -97,7 +107,7 @@ export default function VerifyOTP({ searchParams }: VerifyOTPProps) {
 
   const handleResendOTP = async () => {
     if (!canResend) return;
-
+    
     setIsLoading(true);
     setError('');
 
@@ -108,19 +118,17 @@ export default function VerifyOTP({ searchParams }: VerifyOTPProps) {
         headers: {
           'Content-Type': 'application/json',
         },
-        body: JSON.stringify({
-          email,
-          phone,
-        }),
+        body: JSON.stringify({ email }),
       });
 
+      const data = await response.json();
+
       if (response.ok) {
+        setDemoOtp(data.demoOtp);
         setTimeLeft(300);
         setCanResend(false);
-        setOtp(['', '', '', '', '', '']);
         setError('');
       } else {
-        const data = await response.json();
         setError(data.msg || 'Failed to resend OTP');
       }
     } catch (err) {
@@ -136,67 +144,101 @@ export default function VerifyOTP({ searchParams }: VerifyOTPProps) {
     return `${mins}:${secs.toString().padStart(2, '0')}`;
   };
 
+  if (!email) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-cyan-50 to-blue-100">
+        <div className="text-center">
+          <div className="text-2xl text-red-600 mb-4">Invalid Request</div>
+          <div className="text-gray-600 mb-4">Email parameter is required</div>
+          <button
+            onClick={() => router.push('/signup')}
+            className="px-4 py-2 bg-cyan-600 text-white rounded-lg hover:bg-cyan-700"
+          >
+            Go to Signup
+          </button>
+        </div>
+      </div>
+    );
+  }
+
   return (
-    <div className="min-h-screen bg-gradient-to-br from-blue-50 to-indigo-100 flex items-center justify-center p-4">
+    <div className="relative flex items-center justify-center min-h-screen overflow-hidden">
+      <div className="absolute inset-0 bg-gradient-to-b from-blue-900/70 via-blue-800/60 to-cyan-700/80" />
+
       <motion.div
         initial={{ opacity: 0, y: 20 }}
         animate={{ opacity: 1, y: 0 }}
-        className="bg-white rounded-2xl shadow-xl p-8 w-full max-w-md"
+        className="relative z-10 w-full max-w-md mx-auto bg-white/90 backdrop-blur-md rounded-2xl shadow-2xl border border-cyan-200/40 p-6"
       >
-        <div className="text-center mb-8">
-          <h1 className="text-3xl font-bold text-gray-900 mb-2">
-            Verify Login OTP
-          </h1>
-          <p className="text-gray-600">
-            Enter the OTP sent to your {email ? `email (${email})` : `phone (${phone})`}
+        <div className="text-center mb-6">
+          <div className="w-14 h-14 mx-auto bg-gradient-to-b from-cyan-400 to-blue-600 rounded-full flex items-center justify-center shadow-xl mb-3">
+            <span className="text-white text-2xl">🔐</span>
+          </div>
+          <h1 className="text-2xl font-bold text-gray-800">Verify OTP</h1>
+          <p className="text-sm text-gray-600">
+            {from === 'signup' ? 'Complete your registration' : 'Verify your login'}
           </p>
+          <p className="text-xs text-gray-500 mt-1">{email}</p>
         </div>
+
+        {/* Demo OTP Display (for development only) */}
+        {demoOtp && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            className="bg-cyan-50 border border-cyan-200 text-cyan-700 px-4 py-3 rounded-lg text-sm mb-4 text-center"
+          >
+            <strong>Demo OTP:</strong> {demoOtp}
+            <br />
+            <small>This is only shown for development purposes</small>
+          </motion.div>
+        )}
+
+        {error && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            className="bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded-lg text-sm mb-4"
+          >
+            {error}
+          </motion.div>
+        )}
 
         <form onSubmit={handleSubmit} className="space-y-6">
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-3">
-              6-Digit OTP
+            <label className="block text-sm font-medium text-gray-700 mb-3 text-center">
+              Enter the 6-digit OTP sent to your email
             </label>
-            <div className="flex gap-3 justify-center">
+            <div className="flex justify-center space-x-2">
               {otp.map((digit, index) => (
                 <input
                   key={index}
                   id={`otp-${index}`}
                   type="text"
-                  inputMode="numeric"
-                  pattern="[0-9]*"
                   maxLength={1}
                   value={digit}
                   onChange={(e) => handleOtpChange(index, e.target.value)}
                   onKeyDown={(e) => handleKeyDown(index, e)}
-                  className="w-12 h-12 text-center text-xl font-semibold border-2 border-gray-300 rounded-lg focus:border-blue-500 focus:ring-2 focus:ring-blue-200 transition-colors"
+                  className="w-12 h-12 text-center text-lg font-semibold border-2 border-cyan-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-cyan-500 focus:border-cyan-500"
                   placeholder="0"
                 />
               ))}
             </div>
           </div>
 
-          {error && (
-            <motion.div
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              className="bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded-lg text-sm"
+          <div className="text-center">
+            <button
+              type="submit"
+              disabled={isLoading || otp.join('').length !== 6}
+              className="w-full py-3 px-4 bg-gradient-to-r from-cyan-500 to-blue-600 text-white font-semibold rounded-lg hover:from-cyan-600 hover:to-blue-700 disabled:opacity-50 disabled:cursor-not-allowed transition-all duration-300 shadow-lg hover:shadow-xl"
             >
-              {error}
-            </motion.div>
-          )}
-
-          <button
-            type="submit"
-            disabled={isLoading || otp.join('').length !== 6}
-            className="w-full bg-blue-600 text-white py-3 px-4 rounded-lg font-medium hover:bg-blue-700 focus:ring-4 focus:ring-blue-200 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
-          >
-            {isLoading ? 'Verifying...' : 'Verify OTP'}
-          </button>
+              {isLoading ? 'Verifying...' : 'Verify OTP'}
+            </button>
+          </div>
         </form>
 
         <div className="mt-6 text-center">
-          <div className="text-sm text-gray-600 mb-3">
+          <div className="text-sm text-gray-600 mb-2">
             {timeLeft > 0 ? (
               <span>Resend OTP in {formatTime(timeLeft)}</span>
             ) : (
@@ -207,7 +249,7 @@ export default function VerifyOTP({ searchParams }: VerifyOTPProps) {
           <button
             onClick={handleResendOTP}
             disabled={!canResend || isLoading}
-            className="text-blue-600 hover:text-blue-700 font-medium disabled:opacity-50 disabled:cursor-not-allowed"
+            className="text-cyan-600 hover:text-cyan-700 font-medium disabled:opacity-50 disabled:cursor-not-allowed"
           >
             Resend OTP
           </button>
@@ -215,10 +257,10 @@ export default function VerifyOTP({ searchParams }: VerifyOTPProps) {
 
         <div className="mt-6 text-center">
           <button
-            onClick={() => router.back()}
+            onClick={() => router.push(from === 'signup' ? '/signup' : '/login')}
             className="text-gray-600 hover:text-gray-700 text-sm"
           >
-            ← Go Back
+            ← Back to {from === 'signup' ? 'Signup' : 'Login'}
           </button>
         </div>
       </motion.div>
