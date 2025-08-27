@@ -4,6 +4,7 @@ import cors from "cors";
 import connectDB from "./config/db-simple.js";
 import authRoutes from "./routes/auth.route.js";
 import waterRoutes from "./routes/water.route.js";
+import adminRoutes from "./routes/simpleAdmin.route.js";
 import errorHandler from "./middleware/errorHandler.js";
 import mongoose from "mongoose";
 
@@ -40,6 +41,7 @@ app.use((req, res, next) => {
 
 app.use("/api/auth", authRoutes);
 app.use("/api/water", waterRoutes);
+app.use("/api/admin", adminRoutes);
 
 
 app.get("/health", (req, res) => {

@@ -4,8 +4,9 @@
   "description": "",
   "main": "index.js",
   "scripts": {
-    "start": "node server.js",
-    "dev": "nodemon server.js",
+    "start": "json-server --watch ../db.json --port 5000",
+    "dev": "json-server --watch ../db.json --port 5000",
+    "json-server": "json-server --watch ../db.json --port 5000",
     "simple": "node start-simple.js",
     "test": "node test-auth.js",
     "debug": "node debug-login.js",
@@ -30,7 +31,7 @@
     "twilio": "^5.8.0"
   },
   "devDependencies": {
-    "nodemon": "^3.1.10",
-    "mongodb-memory-server": "^10.1.4"
+    "mongodb-memory-server": "^10.1.4",
+    "nodemon": "^3.1.10"
   }
 }
