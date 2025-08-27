@@ -1,18 +1,28 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { motion } from 'framer-motion';
+import { motion, AnimatePresence } from 'framer-motion';
 
 interface VerifyOTPProps {
-  searchParams: {
+  searchParams: Promise<{
     email?: string;
     phone?: string;
     from?: string;
-  };
+  }>;
 }
 
 export default function VerifyOTP({ searchParams }: VerifyOTPProps) {
+  const [params, setParams] = useState<{
+    email?: string;
+    phone?: string;
+    from?: string;
+  }>({});
+
+  useEffect(() => {
+    searchParams.then(setParams);
+  }, [searchParams]);
+
   const router = useRouter();
   const [otp, setOtp] = useState(['', '', '', '', '', '']);
   const [isLoading, setIsLoading] = useState(false);
@@ -20,10 +30,9 @@ export default function VerifyOTP({ searchParams }: VerifyOTPProps) {
   const [timeLeft, setTimeLeft] = useState(300); // 5 minutes
   const [canResend, setCanResend] = useState(false);
   const [demoOtp, setDemoOtp] = useState('');
-
-  const email = searchParams.email;
-  const phone = searchParams.phone;
-  const from = searchParams.from;
+  const [isResending, setIsResending] = useState(false);
+  const [successMessage, setSuccessMessage] = useState('');
+  const inputRefs = useRef<(HTMLInputElement | null)[]>([]);
 
   useEffect(() => {
     if (timeLeft > 0) {
@@ -34,24 +43,58 @@ export default function VerifyOTP({ searchParams }: VerifyOTPProps) {
     }
   }, [timeLeft]);
 
+  // Auto-focus first input on mount
+  useEffect(() => {
+    if (inputRefs.current[0]) {
+      inputRefs.current[0].focus();
+    }
+  }, []);
+
   const handleOtpChange = (index: number, value: string) => {
-    if (value.length > 1) return; // Only allow single digit
+    // Only allow numbers
+    if (!/^\d*$/.test(value)) return;
     
     const newOtp = [...otp];
     newOtp[index] = value;
     setOtp(newOtp);
 
+    // Clear error when user starts typing
+    if (error) setError('');
+
     // Auto-focus next input
     if (value && index < 5) {
-      const nextInput = document.getElementById(`otp-${index + 1}`);
-      if (nextInput) nextInput.focus();
+      const nextInput = inputRefs.current[index + 1];
+      if (nextInput) {
+        nextInput.focus();
+      }
+    }
+
+    // Auto-submit when all digits are filled
+    if (index === 5 && value && newOtp.every(digit => digit !== '')) {
+      handleSubmit(new Event('submit') as any);
     }
   };
 
   const handleKeyDown = (index: number, e: React.KeyboardEvent) => {
-    if (e.key === 'Backspace' && !otp[index] && index > 0) {
-      const prevInput = document.getElementById(`otp-${index - 1}`);
-      if (prevInput) prevInput.focus();
+    if (e.key === 'Backspace') {
+      if (!otp[index] && index > 0) {
+        // Move to previous input if current is empty
+        const prevInput = inputRefs.current[index - 1];
+        if (prevInput) {
+          prevInput.focus();
+          // Clear the previous input
+          const newOtp = [...otp];
+          newOtp[index - 1] = '';
+          setOtp(newOtp);
+        }
+      } else if (otp[index]) {
+        // Clear current input
+        const newOtp = [...otp];
+        newOtp[index] = '';
+        setOtp(newOtp);
+      }
+    } else if (e.key === 'Enter') {
+      handleSubmit(new Event('submit') as any);
     }
   };
 
@@ -70,7 +113,7 @@ export default function VerifyOTP({ searchParams }: VerifyOTPProps) {
     try {
       const endpoint = '/api/auth/login-verify';
       const requestBody = {
-        email: email,
+        email: params.email,
         otp: otpString
       };
       
@@ -85,30 +128,41 @@ export default function VerifyOTP({ searchParams }: VerifyOTPProps) {
       const data = await response.json();
 
       if (response.ok) {
+        setSuccessMessage('OTP verified successfully! Redirecting...');
+        
         // Store user data and token
         localStorage.setItem('token', data.token);
         localStorage.setItem('userData', JSON.stringify(data.user));
         
-        // Redirect based on where user came from
-        if (from === 'signup') {
-          router.push('/dashboard?message=Account created successfully! Welcome to JalRakshak.');
-        } else {
-          router.push('/dashboard?message=Login successful! Welcome back.');
-        }
+        // Small delay to show success message
+        setTimeout(() => {
+          // Redirect based on where user came from
+          if (params.from === 'signup') {
+            router.push('/dashboard?message=Account created successfully! Welcome to JalRakshak.');
+          } else {
+            router.push('/dashboard?message=Login successful! Welcome back.');
+          }
+        }, 1000);
       } else {
         setError(data.msg || 'OTP verification failed');
+        // Clear OTP on error for better UX
+        setOtp(['', '', '', '', '', '']);
+        if (inputRefs.current[0]) {
+          inputRefs.current[0].focus();
+        }
       }
     } catch (err) {
-      setError('Network error. Please try again.');
+      setError('Network error. Please check your connection and try again.');
+      console.error('OTP verification error:', err);
     } finally {
       setIsLoading(false);
     }
   };
 
   const handleResendOTP = async () => {
-    if (!canResend) return;
+    if (!canResend || isResending) return;
     
-    setIsLoading(true);
+    setIsResending(true);
     setError('');
 
     try {
@@ -118,7 +172,7 @@ export default function VerifyOTP({ searchParams }: VerifyOTPProps) {
         headers: {
           'Content-Type': 'application/json',
         },
-        body: JSON.stringify({ email }),
+        body: JSON.stringify({ email: params.email }),
       });
 
       const data = await response.json();
@@ -128,13 +182,23 @@ export default function VerifyOTP({ searchParams }: VerifyOTPProps) {
         setTimeLeft(300);
         setCanResend(false);
         setError('');
+        setSuccessMessage('New OTP sent successfully!');
+        
+        // Clear success message after 3 seconds
+        setTimeout(() => setSuccessMessage(''), 3000);
+        
+        // Clear OTP and focus first input
+        setOtp(['', '', '', '', '', '']);
+        if (inputRefs.current[0]) {
+          inputRefs.current[0].focus();
+        }
       } else {
         setError(data.msg || 'Failed to resend OTP');
       }
     } catch (err) {
       setError('Network error. Please try again.');
     } finally {
-      setIsLoading(false);
+      setIsResending(false);
     }
   };
 
@@ -144,7 +208,20 @@ export default function VerifyOTP({ searchParams }: VerifyOTPProps) {
     return `${mins}:${secs.toString().padStart(2, '0')}`;
   };
 
-  if (!email) {
+  // Show loading while params are being resolved
+  if (!params.email && Object.keys(params).length === 0) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-cyan-50 to-blue-100">
+        <div className="text-center">
+          <div className="text-2xl text-blue-600 mb-4">Loading...</div>
+          <div className="text-gray-600 mb-4">Please wait while we prepare your verification</div>
+        </div>
+      </div>
+    );
+  }
+
+  // Show error if no email after params are loaded
+  if (!params.email) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-cyan-50 to-blue-100">
         <div className="text-center">
@@ -176,10 +253,24 @@ export default function VerifyOTP({ searchParams }: VerifyOTPProps) {
           </div>
           <h1 className="text-2xl font-bold text-gray-800">Verify OTP</h1>
           <p className="text-sm text-gray-600">
-            {from === 'signup' ? 'Complete your registration' : 'Verify your login'}
+            {params.from === 'signup' ? 'Complete your registration' : 'Verify your login'}
           </p>
-          <p className="text-xs text-gray-500 mt-1">{email}</p>
+          <p className="text-xs text-gray-500 mt-1">{params.email}</p>
         </div>
+
+        {/* Success Message */}
+        <AnimatePresence>
+          {successMessage && (
+            <motion.div
+              initial={{ opacity: 0, height: 0 }}
+              animate={{ opacity: 1, height: 'auto' }}
+              exit={{ opacity: 0, height: 0 }}
+              className="bg-green-50 border border-green-200 text-green-700 px-4 py-3 rounded-lg text-sm mb-4 text-center"
+            >
+              {successMessage}
+            </motion.div>
+          )}
+        </AnimatePresence>
 
         {/* Demo OTP Display (for development only) */}
         {demoOtp && (
@@ -194,15 +285,19 @@ export default function VerifyOTP({ searchParams }: VerifyOTPProps) {
           </motion.div>
         )}
 
-        {error && (
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            className="bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded-lg text-sm mb-4"
-          >
-            {error}
-          </motion.div>
-        )}
+        {/* Error Message */}
+        <AnimatePresence>
+          {error && (
+            <motion.div
+              initial={{ opacity: 0, height: 0 }}
+              animate={{ opacity: 1, height: 'auto' }}
+              exit={{ opacity: 0, height: 0 }}
+              className="bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded-lg text-sm mb-4"
+            >
+              {error}
+            </motion.div>
+          )}
+        </AnimatePresence>
 
         <form onSubmit={handleSubmit} className="space-y-6">
           <div>
@@ -213,14 +308,16 @@ export default function VerifyOTP({ searchParams }: VerifyOTPProps) {
               {otp.map((digit, index) => (
                 <input
                   key={index}
-                  id={`otp-${index}`}
+                  ref={(el) => { inputRefs.current[index] = el; }}
                   type="text"
                   maxLength={1}
                   value={digit}
                   onChange={(e) => handleOtpChange(index, e.target.value)}
                   onKeyDown={(e) => handleKeyDown(index, e)}
-                  className="w-12 h-12 text-center text-lg font-semibold border-2 border-cyan-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-cyan-500 focus:border-cyan-500"
+                  className="w-12 h-12 text-center text-lg font-semibold border-2 border-cyan-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-cyan-500 focus:border-cyan-500 transition-all duration-200"
                   placeholder="0"
+                  inputMode="numeric"
+                  pattern="[0-9]*"
                 />
               ))}
             </div>
@@ -248,19 +345,19 @@ export default function VerifyOTP({ searchParams }: VerifyOTPProps) {
           
           <button
             onClick={handleResendOTP}
-            disabled={!canResend || isLoading}
-            className="text-cyan-600 hover:text-cyan-700 font-medium disabled:opacity-50 disabled:cursor-not-allowed"
+            disabled={!canResend || isResending}
+            className="text-cyan-600 hover:text-cyan-700 font-medium disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
           >
-            Resend OTP
+            {isResending ? 'Sending...' : 'Resend OTP'}
           </button>
         </div>
 
         <div className="mt-6 text-center">
           <button
-            onClick={() => router.push(from === 'signup' ? '/signup' : '/login')}
-            className="text-gray-600 hover:text-gray-700 text-sm"
+            onClick={() => router.push(params.from === 'signup' ? '/signup' : '/login')}
+            className="text-gray-600 hover:text-gray-700 text-sm transition-colors"
           >
-            ← Back to {from === 'signup' ? 'Signup' : 'Login'}
+            ← Back to {params.from === 'signup' ? 'Signup' : 'Login'}
           </button>
         </div>
       </motion.div>

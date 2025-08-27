@@ -21,12 +21,12 @@ export default function AdminLoginPage() {
     setError('');
 
     try {
-      // Simple hardcoded authentication
+      
       if (formData.username === 'admin' && formData.password === 'admin123') {
-        // Generate a simple admin token
+        
         const token = `admin_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`;
         
-        // Store admin data
+        
         localStorage.setItem('adminToken', token);
         localStorage.setItem('adminData', JSON.stringify({
           username: 'admin',
@@ -34,7 +34,7 @@ export default function AdminLoginPage() {
           name: 'System Administrator'
         }));
 
-        // Redirect to admin dashboard
+        
         router.push('/admin/dashboard');
       } else {
         setError('Invalid username or password. Use: admin / admin123');
@@ -56,7 +56,7 @@ export default function AdminLoginPage() {
   return (
     <div className="min-h-screen bg-gradient-to-br from-blue-50 via-cyan-50 to-blue-100 flex items-center justify-center p-4">
       <div className="w-full max-w-md">
-        {/* Header */}
+        
         <motion.div
           initial={{ opacity: 0, y: -20 }}
           animate={{ opacity: 1, y: 0 }}
@@ -70,7 +70,7 @@ export default function AdminLoginPage() {
           <p className="text-gray-600">JALRAKSHAK Water Conservation</p>
         </motion.div>
 
-        {/* Login Form */}
+      
         <motion.div
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
@@ -78,7 +78,7 @@ export default function AdminLoginPage() {
           className="bg-white rounded-2xl shadow-xl p-8 border border-gray-100"
         >
           <form onSubmit={handleSubmit} className="space-y-6">
-            {/* Username Field */}
+            
             <div>
               <label htmlFor="username" className="block text-sm font-medium text-gray-700 mb-2">
                 Username
@@ -95,7 +95,7 @@ export default function AdminLoginPage() {
               />
             </div>
 
-            {/* Password Field */}
+          
             <div>
               <label htmlFor="password" className="block text-sm font-medium text-gray-700 mb-2">
                 Password
@@ -121,7 +121,7 @@ export default function AdminLoginPage() {
               </div>
             </div>
 
-            {/* Error Message */}
+            
             {error && (
               <motion.div
                 initial={{ opacity: 0, height: 0 }}
@@ -132,7 +132,7 @@ export default function AdminLoginPage() {
               </motion.div>
             )}
 
-            {/* Submit Button */}
+            
             <button
               type="submit"
               disabled={isLoading}
@@ -142,7 +142,7 @@ export default function AdminLoginPage() {
             </button>
           </form>
 
-          {/* Credentials Hint */}
+          
           <div className="mt-6 p-4 bg-blue-50 border border-blue-200 rounded-xl">
             <h3 className="text-sm font-medium text-blue-800 mb-2">🔑 Admin Credentials</h3>
             <p className="text-sm text-blue-700">
@@ -151,7 +151,7 @@ export default function AdminLoginPage() {
             </p>
           </div>
 
-          {/* Back to Main App */}
+          
           <div className="mt-6 text-center">
             <button
               onClick={() => router.push('/')}
@@ -162,7 +162,7 @@ export default function AdminLoginPage() {
           </div>
         </motion.div>
 
-        {/* Footer */}
+      
         <motion.div
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
