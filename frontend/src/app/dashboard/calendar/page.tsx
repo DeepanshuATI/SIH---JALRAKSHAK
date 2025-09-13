@@ -34,14 +34,13 @@ export default function CalendarPage() {
   const fetchWaterUsageData = async () => {
     try {
       setLoading(true);
-      // For demo purposes, we'll use a mock user ID
-      // In a real app, this would come from authentication
+      
       const mockUserId = 1;
       
       const response = await jsonServerService.getUserWaterUsage(mockUserId);
       const usages = response.data || [];
       
-      // Transform the data to match our expected format
+      
       const transformedUsages: WaterUsage[] = usages.map((usage: any) => ({
         id: usage.id.toString(),
         waterUsed: usage.waterUsed,
@@ -50,7 +49,7 @@ export default function CalendarPage() {
       
       setAllUsages(transformedUsages);
       
-      // Calculate daily totals
+      
       const totals: DailyTotals = {};
       for (const usage of transformedUsages) {
         const d = new Date(usage.date);
@@ -64,7 +63,7 @@ export default function CalendarPage() {
       setMaxForScale(maxVal);
     } catch (error) {
       console.error('Error fetching water usage data:', error);
-      // Fallback to mock data if server is not available
+     
       const mockUsages: WaterUsage[] = [
         { id: '1', waterUsed: 9, date: '2024-12-01' },
         { id: '2', waterUsed: 12, date: '2024-12-02' },
@@ -159,7 +158,7 @@ export default function CalendarPage() {
   return (
     <div className="min-h-screen bg-gradient-to-br from-cyan-50 to-blue-100">
       <div className="max-w-6xl mx-auto px-4 py-8">
-        {/* Header */}
+        
         <motion.div 
           initial={{ opacity: 0, y: -20 }}
           animate={{ opacity: 1, y: 0 }}

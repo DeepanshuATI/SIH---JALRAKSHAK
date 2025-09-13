@@ -1,5 +1,5 @@
 // app/page.js
-'use client'; // We need this for Framer Motion animations
+'use client'; 
 
 import Link from 'next/link';
 import { motion } from 'framer-motion';
@@ -8,7 +8,7 @@ import Image from 'next/image';
 export default function LandingPage() {
       return (
     <div className="relative flex items-center justify-center h-screen overflow-hidden">
-      {/* Video Background */}
+      
       <video
         autoPlay
         loop
@@ -19,16 +19,16 @@ export default function LandingPage() {
         <source src="/Flowing Water Background - kaukaa (1080p, h264).mp4" type="video/mp4" />
         Your browser does not support the video tag.
       </video>
-      {/* Water-themed gradient overlay */}
+      
       <div className="absolute top-0 left-0 w-full h-full bg-gradient-to-b from-blue-900/70 via-blue-800/60 to-cyan-700/80 z-10"></div>
       
-      {/* Animated water particles effect */}
+      
       <div className="absolute inset-0 z-5 overflow-hidden">
         {[...Array(20)].map((_, i) => {
-          // Use a consistent seed based on index to avoid hydration mismatch
-          const seed = i * 137.5; // Golden angle approximation
+          
+          const seed = i * 137.5; 
           const left = ((seed * 100) % 100).toFixed(2);
-          const top = (((seed * 61.8) % 100) + 50) % 100; // Fibonacci-like distribution
+          const top = (((seed * 61.8) % 100) + 50) % 100;
           const duration = 3 + (i % 3) * 0.5;
           const delay = (i % 4) * 0.5;
           
@@ -54,9 +54,9 @@ export default function LandingPage() {
         })}
       </div>
 
-            {/* Content */}
+            
       <div className="relative z-20 text-center text-white p-5 max-w-4xl mx-auto">
-        {/* Water drop icon */}
+        
         <motion.div
           initial={{ opacity: 0, scale: 0 }}
           animate={{ opacity: 1, scale: 1 }}

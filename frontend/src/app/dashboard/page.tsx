@@ -1,4 +1,4 @@
-// app/dashboard/page.js
+
 'use client';
 
 import { useState, useEffect } from 'react';
@@ -7,7 +7,7 @@ import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContai
 import { waterAPI } from '../../services/api';
 import { useRouter } from 'next/navigation';
 
-// Mock data generator for the live chart (1s cadence with realistic gaps)
+
 const generateMockData = () => {
   const data: { time: string; flow: number }[] = [];
   const now = new Date();
@@ -25,10 +25,10 @@ const generateMockData = () => {
   return data;
 };
 
-// A reusable card component for stats
+
 interface StatCardProps {
   title: string;
-  value: string | number; // value can be a string OR a number
+  value: string | number; 
   unit: string;
   icon?: string;
   onClick?: () => void;
@@ -73,7 +73,7 @@ export default function DashboardHome() {
   const [error, setError] = useState('');
   const [isAuthenticated, setIsAuthenticated] = useState(false);
 
-  // Check authentication status
+ 
   useEffect(() => {
     const checkAuth = () => {
       const token = localStorage.getItem('token');
@@ -88,7 +88,7 @@ export default function DashboardHome() {
     checkAuth();
   }, []);
 
-  // Fetch real data from backend only if authenticated
+  
   useEffect(() => {
     if (!isAuthenticated) return;
 
@@ -115,7 +115,7 @@ export default function DashboardHome() {
         });
       } catch (err: any) {
         console.error('Error fetching data:', err);
-        // Fallback to mock values so dashboard still renders
+       
         const fallback = {
           totalLiters: 125,
           entries: 8,
@@ -131,13 +131,13 @@ export default function DashboardHome() {
     fetchData();
   }, [isAuthenticated]);
 
-  // Live chart updates: 1s cadence, realistic gaps, and accumulate today's usage
+  
   useEffect(() => {
     if (!isAuthenticated) return;
 
     const interval = setInterval(() => {
       const now = Date.now();
-      // Maybe toggle flow state to simulate gaps
+      
       setIsFlowing(prev => (Math.random() < 0.06 ? !prev : prev));
 
       setData(currentData => {
@@ -162,7 +162,7 @@ export default function DashboardHome() {
     return () => clearInterval(interval);
   }, [isAuthenticated, isFlowing, lastTick]);
 
-  // Show login prompt if not authenticated
+ 
   if (!isAuthenticated) {
     return (
       <motion.div

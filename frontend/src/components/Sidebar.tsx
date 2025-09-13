@@ -1,11 +1,11 @@
-// components/Sidebar.js
+
 'use client';
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { FaTachometerAlt, FaChartLine, FaTrophy, FaTasks, FaCog, FaWater, FaExclamationTriangle, FaBookOpen, FaCalendarAlt } from 'react-icons/fa';
 
-// Let's define our navigation items in an array for cleaner code
+
 const navItems = [
   { name: 'Dashboard', href: '/dashboard', icon: FaTachometerAlt },
   { name: 'Insights', href: '/dashboard/insights', icon: FaChartLine },
@@ -27,7 +27,7 @@ const Sidebar = () => {
           <FaWater className="text-4xl text-cyan-300" />
         </div>
         <h1 className="text-2xl font-bold ml-3 bg-gradient-to-r from-cyan-300 to-blue-300 bg-clip-text text-transparent">
-          AquaTrack
+          JalRakshak
         </h1>
       </div>
       
@@ -56,7 +56,8 @@ const Sidebar = () => {
       </nav>
       
       <div className="mt-auto text-center text-sm text-cyan-200/70 p-4 bg-white/5 rounded-lg backdrop-blur-sm">
-        <p>&copy; 2025 AquaTrack</p>
+        <p>&copy; 2025 JalRakshak
+        </p>
         <p className="text-xs mt-1">💧 Every Drop Counts</p>
       </div>
     </aside>

@@ -19,7 +19,7 @@ import {
 } from 'react-icons/fa';
 import { useRouter } from 'next/navigation';
 
-// Region data exactly matching the leaderboard
+
 const regions = [
   { 
     id: 'nainital', 
